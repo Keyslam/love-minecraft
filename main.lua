@@ -16,6 +16,8 @@ local chunkToMesh = require("src.rendering.chunk-to-mesh")
 local chunkMesh = nil
 local chunkTransform = Cpml.mat4()
 
+local hud = require("src.rendering.hud")()
+
 local capturingMouse = true
 
 function love.load()
@@ -59,6 +61,7 @@ function love.draw()
     renderQueue:addMesh(chunkMesh, chunkTransform)
 
     renderer:draw()
+    hud:draw()
 end
 
 function love.resize()

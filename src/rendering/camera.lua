@@ -20,7 +20,7 @@ end
 
 ---@private
 function Camera:updateMove(dt)
-    local forward = self:getForward()
+    local forward = self:getHorizontalForward()
     local right = self:getRight()
 
     local move = Cpml.vec3(0, 0, 0)
@@ -72,6 +72,15 @@ function Camera:getForward()
         math.cos(self.pitch) * math.sin(self.yaw),
         math.sin(self.pitch),
         -(math.cos(self.pitch) * math.cos(self.yaw))
+    )
+end
+
+---@private
+function Camera:getHorizontalForward()
+    return Cpml.vec3(
+        math.sin(self.yaw),
+        0,
+        -math.cos(self.yaw)
     )
 end
 

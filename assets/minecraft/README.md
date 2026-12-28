@@ -6,6 +6,7 @@ This project requires:
 - `/assets/minecraft/block/dirt.png`
 - `/assets/minecraft/block/grass_block_top.png`
 - `/assets/minecraft/block/grass_block_side.png`
+- `/assets/minecraft/gui/sprites/hud/crosshair.png`
 - `/assets/minecraft/font/default.ttf`
 
 # Useful resources:
