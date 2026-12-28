@@ -1,6 +1,7 @@
 love.graphics.setDefaultFilter("nearest", "nearest")
 
-require("src.core.run")
+local statsOverlay = require("src.debug.stats-overlay")()
+require("src.core.run")(statsOverlay)
 
 local Cpml = require("lib.cpml")
 
@@ -82,6 +83,10 @@ function love.keypressed(key)
 
     if (key == "f1") then
         renderer:toggleWireframe()
+    end
+
+    if (key == "f3") then
+        statsOverlay:toggleVisible()
     end
 
     if (key == "f11") then

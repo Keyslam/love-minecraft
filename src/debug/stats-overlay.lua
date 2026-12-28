@@ -19,6 +19,8 @@ function StatsOverlay:initialize()
     }
 
     self.lastRefresh = love.timer.getTime()
+
+    self.visible = true
 end
 
 ---@param name "update" | "draw"
@@ -36,6 +38,10 @@ end
 
 function StatsOverlay:draw()
     self:refreshTimers()
+
+    if not self.visible then
+        return
+    end
 
     local drawCalls = love.graphics.getStats().drawcalls
     local memory = collectgarbage("count") / 1024
@@ -66,6 +72,10 @@ function StatsOverlay:draw()
     end
 
     love.graphics.pop()
+end
+
+function StatsOverlay:toggleVisible()
+    self.visible = not self.visible
 end
 
 ---@private
