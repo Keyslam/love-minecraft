@@ -2,18 +2,20 @@ local Middleclass = require("lib.middleclass")
 local Cpml = require("lib.cpml")
 
 ---@class Renderer
----@overload fun(renderQueue: RenderQueue): Renderer
+---@overload fun(renderQueue: RenderQueue, camera: Camera): Renderer
 local Renderer = Middleclass("Renderer")
 
 ---@private
-function Renderer:initialize(renderQueue)
+---@param renderQueue RenderQueue
+---@param camera Camera
+function Renderer:initialize(renderQueue, camera)
     self.renderQueue = renderQueue
+    self.camera = camera
 
     self.target = self:createTarget()
     self.shader = love.graphics.newShader("assets/shader.glsl")
 
     self.projectionMatrix = self:createProjectionMatrix()
-    self.viewMatrix = Cpml.mat4.look_at(Cpml.mat4(), Cpml.vec3(0, 0, 5), Cpml.vec3(0, 0, 0), Cpml.vec3(0, 1, 0))
 end
 
 function Renderer:draw()
@@ -26,7 +28,7 @@ function Renderer:draw()
     love.graphics.setMeshCullMode("back")
 
     self.shader:send("projection", "column", self.projectionMatrix)
-    self.shader:send("view", "column", self.viewMatrix)
+    self.shader:send("view", "column", self.camera:getViewMatrix())
 
     local queue = self.renderQueue:getQueue()
     for _, command in ipairs(queue) do
