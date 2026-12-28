@@ -79,4 +79,8 @@ function love.keypressed(key)
         capturingMouse = not capturingMouse
         love.mouse.setRelativeMode(capturingMouse)
     end
+
+    if (key == "f11") then
+        love.window.setFullscreen(not love.window.getFullscreen())
+    end
 end
