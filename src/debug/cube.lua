@@ -5,50 +5,50 @@ local vertexFormat = {
 }
 
 ---@param blockTextures BlockTextures
----@param topTexture string
----@param sideTexture string
----@param bottomTexture string
-local function createCube(blockTextures, topTexture, sideTexture, bottomTexture)
-    local topTextureLayer = blockTextures:getLayer(topTexture)
-    local sideTextureLayer = blockTextures:getLayer(sideTexture)
-    local bottomTextureLayer = blockTextures:getLayer(bottomTexture)
+---@param blockRegistry BlockRegistry
+---@param id string
+local function createCube(blockTextures, blockRegistry, id)
+    local block = blockRegistry:getById(id)
+    local topFace = block.faces.top
+    local bottomFace = block.faces.bottom
+    local sideFace = block.faces.side
 
     local cube = love.graphics.newMesh(vertexFormat, {
         -- Front
-        { -1, -1, 1,  0, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  -1, 1,  1, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  1,  0, 0, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  1,  1,  1, 0, sideTextureLayer, 1, 1, 1, 1 },
+        { -1, -1, 1,  0, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  -1, 1,  1, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, 1,  1,  0, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  1,  1,  1, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
 
         -- Back
-        { 1,  -1, -1, 0, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, -1, -1, 1, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  1,  -1, 0, 0, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  -1, 1, 0, sideTextureLayer, 1, 1, 1, 1 },
+        { 1,  -1, -1, 0, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, -1, -1, 1, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  1,  -1, 0, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, 1,  -1, 1, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
 
         -- Left
-        { -1, -1, -1, 0, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, -1, 1,  1, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  -1, 0, 0, sideTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  1,  1, 0, sideTextureLayer, 1, 1, 1, 1 },
+        { -1, -1, -1, 0, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, -1, 1,  1, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, 1,  -1, 0, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { -1, 1,  1,  1, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
 
         -- Right
-        { 1,  -1, 1,  0, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  -1, -1, 1, 1, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  1,  1,  0, 0, sideTextureLayer, 1, 1, 1, 1 },
-        { 1,  1,  -1, 1, 0, sideTextureLayer, 1, 1, 1, 1 },
+        { 1,  -1, 1,  0, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  -1, -1, 1, 1, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  1,  1,  0, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
+        { 1,  1,  -1, 1, 0, sideFace.layer,   sideFace.tint[1],   sideFace.tint[2],   sideFace.tint[3],   1 },
 
         -- Bottom
-        { -1, -1, -1, 0, 1, bottomTextureLayer, 1, 1, 1, 1 },
-        { 1,  -1, -1, 1, 1, bottomTextureLayer, 1, 1, 1, 1 },
-        { -1, -1, 1,  0, 0, bottomTextureLayer, 1, 1, 1, 1 },
-        { 1,  -1, 1,  1, 0, bottomTextureLayer, 1, 1, 1, 1 },
+        { -1, -1, -1, 0, 1, bottomFace.layer, bottomFace.tint[1], bottomFace.tint[2], bottomFace.tint[3], 1 },
+        { 1,  -1, -1, 1, 1, bottomFace.layer, bottomFace.tint[1], bottomFace.tint[2], bottomFace.tint[3], 1 },
+        { -1, -1, 1,  0, 0, bottomFace.layer, bottomFace.tint[1], bottomFace.tint[2], bottomFace.tint[3], 1 },
+        { 1,  -1, 1,  1, 0, bottomFace.layer, bottomFace.tint[1], bottomFace.tint[2], bottomFace.tint[3], 1 },
 
         -- Top
-        { 1,  1,  -1, 0, 1, topTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  -1, 1, 1, topTextureLayer, 1, 1, 1, 1 },
-        { 1,  1,  1,  0, 0, topTextureLayer, 1, 1, 1, 1 },
-        { -1, 1,  1,  1, 0, topTextureLayer, 1, 1, 1, 1 },
+        { 1,  1,  -1, 0, 1, topFace.layer,    topFace.tint[1],    topFace.tint[2],    topFace.tint[3],    1 },
+        { -1, 1,  -1, 1, 1, topFace.layer,    topFace.tint[1],    topFace.tint[2],    topFace.tint[3],    1 },
+        { 1,  1,  1,  0, 0, topFace.layer,    topFace.tint[1],    topFace.tint[2],    topFace.tint[3],    1 },
+        { -1, 1,  1,  1, 0, topFace.layer,    topFace.tint[1],    topFace.tint[2],    topFace.tint[3],    1 },
     }, "triangles")
     cube:setVertexMap({
         1, 3, 2, 2, 3, 4,

@@ -5,6 +5,8 @@
 ---@field index integer
 ---@field id string
 ---@field textures string | table<BlockFace, string> | nil
+---@field tints table<BlockFace, Color> | nil
+---@field opaque boolean | nil
 
 ---@type BlockDefinition[]
 local Blocks = {
@@ -26,6 +28,9 @@ local Blocks = {
             bottom = "dirt",
             side = "grass_block_side",
         },
+        tints = {
+            top = { 0.65, 1, 0.4 }
+        }
     },
     {
         index = 3,

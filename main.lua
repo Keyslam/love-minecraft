@@ -8,11 +8,12 @@ local renderQueue = require("src.rendering.render-queue")()
 local camera = require("src.rendering.camera")()
 local renderer = require("src.rendering.renderer")(renderQueue, camera)
 local blockTextures = require("src.rendering.block-textures")()
+local blockRegistry = require("src.core.block-registry")(blockTextures)
 
-local grassCube = require("src.debug.cube")(blockTextures, "grass_block_top", "grass_block_side", "dirt")
+local grassCube = require("src.debug.cube")(blockTextures, blockRegistry, "grass_block")
 local grassCubeTransform = Cpml.mat4()
 
-local cobblestoneCube = require("src.debug.cube")(blockTextures, "cobblestone", "cobblestone", "cobblestone")
+local cobblestoneCube = require("src.debug.cube")(blockTextures, blockRegistry, "cobblestone")
 local cobblestoneCubeTransform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), Cpml.vec3(3, 0, 0))
 
 local capturingMouse = true
