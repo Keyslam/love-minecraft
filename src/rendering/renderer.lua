@@ -17,6 +17,7 @@ function Renderer:initialize(renderQueue, camera)
 
     self.projectionMatrix = self:createProjectionMatrix()
 
+    self.skycolor = { 0.5, 0.7, 1 }
     self.wireframe = false
 end
 
@@ -24,7 +25,7 @@ function Renderer:draw()
     love.graphics.push("all")
 
     love.graphics.setCanvas(self.target)
-    love.graphics.clear(0, 0, 0, 0, true)
+    love.graphics.clear(self.skycolor[1], self.skycolor[2], self.skycolor[3], 1, true)
     love.graphics.setShader(self.shader)
     love.graphics.setDepthMode("lequal", true)
     love.graphics.setMeshCullMode("back")
