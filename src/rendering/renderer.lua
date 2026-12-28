@@ -16,6 +16,8 @@ function Renderer:initialize(renderQueue, camera)
     self.shader = love.graphics.newShader("assets/shader.glsl")
 
     self.projectionMatrix = self:createProjectionMatrix()
+
+    self.wireframe = false
 end
 
 function Renderer:draw()
@@ -26,6 +28,7 @@ function Renderer:draw()
     love.graphics.setShader(self.shader)
     love.graphics.setDepthMode("lequal", true)
     love.graphics.setMeshCullMode("back")
+    love.graphics.setWireframe(self.wireframe)
 
     self.shader:send("projection", "column", self.projectionMatrix)
     self.shader:send("view", "column", self.camera:getViewMatrix())
@@ -48,6 +51,10 @@ function Renderer:handleResize()
 
     self.target = self:createTarget()
     self.projectionMatrix = self:createProjectionMatrix()
+end
+
+function Renderer:toggleWireframe()
+    self.wireframe = not self.wireframe
 end
 
 ---@private

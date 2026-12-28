@@ -80,6 +80,10 @@ function love.keypressed(key)
         love.mouse.setRelativeMode(capturingMouse)
     end
 
+    if (key == "f1") then
+        renderer:toggleWireframe()
+    end
+
     if (key == "f11") then
         love.window.setFullscreen(not love.window.getFullscreen())
     end
