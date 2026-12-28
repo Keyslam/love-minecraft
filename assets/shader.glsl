@@ -1,7 +1,12 @@
 #ifdef VERTEX
+uniform mat4 projection;
+uniform mat4 view;
+uniform mat4 model;
+
 vec4 position(mat4 transform_projection, vec4 vertex_position)
 {
-    return transform_projection * vertex_position;
+    mat4 mvp = projection * view * model;
+    return mvp * vertex_position;
 }
 #endif
 

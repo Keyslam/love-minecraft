@@ -1,13 +1,19 @@
 local Middleclass = require("lib.middleclass")
+local Cpml = require("lib.cpml")
 
 ---@class Renderer
----@overload fun(): Renderer
+---@overload fun(renderQueue: RenderQueue): Renderer
 local Renderer = Middleclass("Renderer")
 
 ---@private
-function Renderer:initialize()
+function Renderer:initialize(renderQueue)
+    self.renderQueue = renderQueue
+
     self.target = self:createTarget()
     self.shader = love.graphics.newShader("assets/shader.glsl")
+
+    self.projectionMatrix = self:createProjectionMatrix()
+    self.viewMatrix = Cpml.mat4.look_at(Cpml.mat4(), Cpml.vec3(0, 0, 5), Cpml.vec3(0, 0, 0), Cpml.vec3(0, 1, 0))
 end
 
 function Renderer:draw()
@@ -16,13 +22,22 @@ function Renderer:draw()
     love.graphics.setCanvas(self.target)
     love.graphics.clear(0, 0, 0, 0, true)
     love.graphics.setShader(self.shader)
+    love.graphics.setDepthMode("lequal", true)
+    love.graphics.setMeshCullMode("back")
 
-    love.graphics.setColor(1, 0, 0, 1)
-    love.graphics.circle("fill", 800, 450, 100)
+    self.shader:send("projection", "column", self.projectionMatrix)
+    self.shader:send("view", "column", self.viewMatrix)
+
+    local queue = self.renderQueue:getQueue()
+    for _, command in ipairs(queue) do
+        self.shader:send("model", "column", command.transform)
+        love.graphics.draw(command.mesh)
+    end
+    self.renderQueue:clear()
 
     love.graphics.pop()
 
-    love.graphics.draw(self.target.color, 0, 0)
+    love.graphics.draw(self.target.color, 0, 0, 0, 1, -1, 0, self.target.color:getHeight())
 end
 
 function Renderer:handleResize()
@@ -30,6 +45,7 @@ function Renderer:handleResize()
     self.target.depthstencil:release()
 
     self.target = self:createTarget()
+    self.projectionMatrix = self:createProjectionMatrix()
 end
 
 ---@private
@@ -44,6 +60,18 @@ function Renderer:createTarget()
         color = color,
         depthstencil = depth,
     }
+end
+
+---@private
+function Renderer:createProjectionMatrix()
+    local width, height = love.graphics.getDimensions()
+
+    local aspectRatio = width / height
+    local fov = 70
+    local near = 0.1
+    local far = 1000
+
+    return Cpml.mat4.from_perspective(fov, aspectRatio, near, far)
 end
 
 return Renderer
