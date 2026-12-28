@@ -9,6 +9,7 @@ local directions = {
             { 0, 1, 1, 0, 0 },
             { 1, 1, 1, 1, 0 },
         },
+        brightness = 0.8
     },
     -- Back
     {
@@ -20,6 +21,7 @@ local directions = {
             { 1, 1, 0, 0, 0 },
             { 0, 1, 0, 1, 0 },
         },
+        brightness = 0.8
     },
     -- Left
     {
@@ -31,6 +33,7 @@ local directions = {
             { 0, 1, 0, 0, 0 },
             { 0, 1, 1, 1, 0 },
         },
+        brightness = 0.6
     },
     -- Right
     {
@@ -42,6 +45,7 @@ local directions = {
             { 1, 1, 1, 0, 0 },
             { 1, 1, 0, 1, 0 },
         },
+        brightness = 0.6
     },
     -- Bottom
     {
@@ -53,6 +57,7 @@ local directions = {
             { 0, 0, 1, 0, 0 },
             { 1, 0, 1, 1, 0 },
         },
+        brightness = 0.4
     },
     -- Top
     {
@@ -64,6 +69,7 @@ local directions = {
             { 1, 1, 1, 0, 0 },
             { 0, 1, 1, 1, 0 },
         },
+        brightness = 1
     },
 }
 
@@ -105,11 +111,17 @@ local function chunkToMesh(chunk, blockRegistry)
                         local tint = face.tint
                         local offset = #vertices
 
+                        local tintedBrightness = {
+                            tint[1] * direction.brightness,
+                            tint[2] * direction.brightness,
+                            tint[3] * direction.brightness,
+                        }
+
                         for _, corner in ipairs(direction.corners) do
                             table.insert(vertices, {
                                 x + corner[1], y + corner[2], z + corner[3],
                                 corner[4], corner[5], face.layer,
-                                tint[1], tint[2], tint[3], 1,
+                                tintedBrightness[1], tintedBrightness[2], tintedBrightness[3], 1,
                             })
                         end
 
