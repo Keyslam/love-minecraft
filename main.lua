@@ -7,9 +7,13 @@ local Cpml = require("lib.cpml")
 local renderQueue = require("src.rendering.render-queue")()
 local camera = require("src.rendering.camera")()
 local renderer = require("src.rendering.renderer")(renderQueue, camera)
+local blockTextures = require("src.rendering.block-textures")()
 
-local cube = require("src.debug.cube")
-local cubeTransform = Cpml.mat4()
+local grassCube = require("src.debug.cube")(blockTextures, "grass_block_top", "grass_block_side", "dirt")
+local grassCubeTransform = Cpml.mat4()
+
+local cobblestoneCube = require("src.debug.cube")(blockTextures, "cobblestone", "cobblestone", "cobblestone")
+local cobblestoneCubeTransform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), Cpml.vec3(3, 0, 0))
 
 local capturingMouse = true
 
@@ -18,12 +22,14 @@ function love.load()
 end
 
 function love.update(dt)
-    cubeTransform = Cpml.mat4.from_angle_axis(love.timer.getTime(), Cpml.vec3(1, 1, 0))
+    grassCubeTransform = Cpml.mat4.from_angle_axis(love.timer.getTime(), Cpml.vec3(1, 1, 0))
     camera:update(dt)
 end
 
 function love.draw()
-    renderQueue:addMesh(cube, cubeTransform)
+    renderQueue:addMesh(grassCube, grassCubeTransform)
+    renderQueue:addMesh(cobblestoneCube, cobblestoneCubeTransform)
+
     renderer:draw()
 end
 

@@ -3,6 +3,9 @@ To run this project, please provide your own assets.
 
 This project requires:
 - `/assets/minecraft/block/cobblestone.png`
+- `/assets/minecraft/block/dirt.png`
+- `/assets/minecraft/block/grass_block_top.png`
+- `/assets/minecraft/block/grass_block_side.png`
 - `/assets/minecraft/font/default.ttf`
 
 # Useful resources:
