@@ -1,3 +1,5 @@
+local Middleclass = require("lib.middleclass")
+
 function love.load()
 end
 
