@@ -10,7 +10,8 @@ function Camera:initialize()
     self.yaw = 0
     self.pitch = 0
 
-    self.moveSpeed = 10
+    self.normalMoveSpeed = 10
+    self.fastMoveSpeed = self.normalMoveSpeed * 5
     self.lookSensitivity = 0.002
 end
 
@@ -24,6 +25,7 @@ function Camera:updateMove(dt)
     local right = self:getRight()
 
     local move = Cpml.vec3(0, 0, 0)
+
 
     if love.keyboard.isDown("w") then
         move = move + forward
@@ -49,7 +51,8 @@ function Camera:updateMove(dt)
         move = move:normalize()
     end
 
-    self.position = self.position + move * self.moveSpeed * dt
+    local speed = love.keyboard.isDown("lctrl") and self.fastMoveSpeed or self.normalMoveSpeed
+    self.position = self.position + move * speed * dt
 end
 
 function Camera:updateLook(dx, dy)
