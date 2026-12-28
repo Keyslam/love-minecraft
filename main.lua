@@ -1,5 +1,7 @@
 love.graphics.setDefaultFilter("nearest", "nearest")
 
+require("src.core.run")
+
 local Cpml = require("lib.cpml")
 
 local renderQueue = require("src.rendering.render-queue")()

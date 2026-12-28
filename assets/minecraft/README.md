@@ -3,3 +3,8 @@ To run this project, please provide your own assets.
 
 This project requires:
 - `/assets/minecraft/block/cobblestone.png`
+- `/assets/minecraft/font/default.ttf`
+
+# Useful resources:
+- [Textures from CurseForge](https://www.curseforge.com/minecraft/texture-packs/default-template-resource-pack-vanilla-minecraft)
+- [Font from minecraft-ttf (Default)](https://github.com/tryashtar/minecraft-ttf)
