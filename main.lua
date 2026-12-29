@@ -62,3 +62,7 @@ function love.keypressed(key)
         love.window.setFullscreen(not love.window.getFullscreen())
     end
 end
+
+function love.threaderror(thread, message)
+    error(message)
+end

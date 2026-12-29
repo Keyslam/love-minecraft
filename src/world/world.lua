@@ -17,8 +17,8 @@ function World:initialize(blockRegistry)
     self.chunks = {}
     self.chunksByPosition = {}
 
-    self.loadRadius = 8
-    self.unloadRadius = 10
+    self.loadRadius = 32
+    self.unloadRadius = self.loadRadius + 4
 
     self.loadOffsets = self:createLoadOffsets(self.loadRadius)
     self.generationLimit = 2

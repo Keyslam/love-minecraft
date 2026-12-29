@@ -19,8 +19,8 @@ local vertices = Ffi.cast("Vertex*", verticesData:getFFIPointer())
 local indices = Ffi.cast("uint32_t*", indicesData:getFFIPointer())
 
 local directions = {
-    -- Front
     {
+        name = "front",
         neighbourOffset = { 0, 0, 1 },
         face = "side",
         corners = {
@@ -31,8 +31,8 @@ local directions = {
         },
         brightness = 0.8
     },
-    -- Back
     {
+        name = "back",
         neighbourOffset = { 0, 0, -1 },
         face = "side",
         corners = {
@@ -43,8 +43,8 @@ local directions = {
         },
         brightness = 0.8
     },
-    -- Left
     {
+        name = "left",
         neighbourOffset = { -1, 0, 0 },
         face = "side",
         corners = {
@@ -55,8 +55,8 @@ local directions = {
         },
         brightness = 0.6
     },
-    -- Right
     {
+        name = "right",
         neighbourOffset = { 1, 0, 0 },
         face = "side",
         corners = {
@@ -67,8 +67,8 @@ local directions = {
         },
         brightness = 0.6
     },
-    -- Bottom
     {
+        name = "bottom",
         neighbourOffset = { 0, -1, 0 },
         face = "bottom",
         corners = {
@@ -79,8 +79,8 @@ local directions = {
         },
         brightness = 0.4
     },
-    -- Top
     {
+        name = "top",
         neighbourOffset = { 0, 1, 0 },
         face = "top",
         corners = {
@@ -95,13 +95,20 @@ local directions = {
 
 local faceIndices = { 0, 2, 1, 1, 2, 3 }
 
----@param chunk Chunk
----@param blockRegistry BlockRegistry
----@param chunkNeighbours table<integer, Chunk?>
-local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
-    local opaqueByIndex = blockRegistry.opaqueByIndex
-    local blocks = chunk.pointer
-    local size = chunk.size
+---@param blocksData love.ByteData
+---@param neighboursData table<string, love.ByteData?>
+---@param blocksByIndex table<integer, Block>
+---@param opaqueByIndex table<integer, boolean>
+---@return love.ByteData? vertices
+---@return love.ByteData? indices
+local function chunkToMesh(blocksData, neighboursData, blocksByIndex, opaqueByIndex)
+    local size = Chunk.size
+    local blocks = Ffi.cast("uint8_t*", blocksData:getFFIPointer())
+
+    local neighbours = {}
+    for name, data in pairs(neighboursData) do
+        neighbours[name] = Ffi.cast("uint8_t*", data:getFFIPointer())
+    end
 
     local vertexCount = 0
     local indexCount = 0
@@ -115,9 +122,11 @@ local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
                     goto continue
                 end
 
-                local block = blockRegistry:getByIndex(blockIndex)
+                local block = blocksByIndex[blockIndex]
 
-                for i, direction in ipairs(directions) do
+                for _, direction in ipairs(directions) do
+                    local neighbour = neighbours[direction.name]
+
                     local neighbourX = x + direction.neighbourOffset[1]
                     local neighbourY = y + direction.neighbourOffset[2]
                     local neighbourZ = z + direction.neighbourOffset[3]
@@ -128,12 +137,12 @@ local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
                         neighbourY >= 0 and neighbourY < size and
                         neighbourZ >= 0 and neighbourZ < size then
                         neighbourBlockIndex = blocks[neighbourX + neighbourY * size + neighbourZ * size * size]
-                    elseif chunkNeighbours[i] then
-                        neighbourBlockIndex = chunkNeighbours[i]:getBlock(
-                            neighbourX % size,
-                            neighbourY % size,
-                            neighbourZ % size
-                        )
+                    elseif neighbour then
+                        neighbourX = neighbourX % size
+                        neighbourY = neighbourY % size
+                        neighbourZ = neighbourZ % size
+
+                        neighbourBlockIndex = neighbour[neighbourX + neighbourY * size + neighbourZ * size * size]
                     elseif neighbourY < 0 then
                         neighbourBlockIndex = blockIndex
                     end

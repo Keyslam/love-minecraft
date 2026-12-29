@@ -10,7 +10,7 @@ function Camera:initialize()
     self.yaw = 0
     self.pitch = 0
 
-    self.normalMoveSpeed = 50
+    self.normalMoveSpeed = 200
     self.fastMoveSpeed = self.normalMoveSpeed * 5
     self.lookSensitivity = 0.002
 end
