@@ -99,7 +99,10 @@ function World:unloadChunks(chunkX, chunkZ)
         local distanceSqrd = dx * dx + dz * dz
 
         if (distanceSqrd > self.unloadRadius * self.unloadRadius) then
-            table.remove(self.chunks, i)
+            local count = #self.chunks
+            self.chunks[i] = self.chunks[count]
+            self.chunks[count] = nil
+
             self.chunksByPosition[self:toKey(chunk.position.x, chunk.position.y, chunk.position.z)] = nil
             chunk:release()
         end
