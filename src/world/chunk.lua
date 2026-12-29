@@ -12,6 +12,8 @@ function Chunk:initialize(position)
     self.position = position
     self.blocks = love.data.newByteData(self.size * self.size * self.size)
     self.pointer = Ffi.cast("uint8_t*", self.blocks:getPointer())
+
+    self.isReleased = false
 end
 
 function Chunk:setBlock(x, y, z, blockIndex)
@@ -26,6 +28,14 @@ end
 
 function Chunk:getPosition()
     return self.position
+end
+
+function Chunk:release()
+    self.blocks:release()
+    self.blocks = nil
+    self.pointer = nil
+
+    self.isReleased = true
 end
 
 ---@private

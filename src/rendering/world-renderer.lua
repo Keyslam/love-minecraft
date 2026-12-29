@@ -25,13 +25,31 @@ function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextur
     self.blockTextures = blockTextures
 
     self.chunkMeshes = {}
+    self.creationLimit = 8
 end
 
 function WorldRenderer:draw(frustum)
-    for _, chunk in ipairs(self.world:getChunks()) do
-        local chunkData = self.chunkMeshes[chunk] or self:buildMesh(chunk)
+    for chunk, chunkData in pairs(self.chunkMeshes) do
+        if (chunk.isReleased) then
+            if (chunkData.mesh) then
+                chunkData.mesh:release()
+            end
 
-        if (chunkData.mesh == nil) then
+            self.chunkMeshes[chunk] = nil
+        end
+    end
+
+    local creationCount = 0
+
+    for _, chunk in ipairs(self.world:getChunks()) do
+        local chunkData = self.chunkMeshes[chunk]
+
+        if (chunkData == nil and creationCount < self.creationLimit and self:hasSideNeighbours(chunk)) then
+            chunkData = self:buildMesh(chunk)
+            creationCount = creationCount + 1
+        end
+
+        if (chunkData == nil or chunkData.mesh == nil) then
             goto continue
         end
 
@@ -83,6 +101,17 @@ function WorldRenderer:buildMesh(chunk)
     self.chunkMeshes[chunk] = { mesh = mesh, transform = transform, bounds = bounds }
 
     return self.chunkMeshes[chunk]
+end
+
+---@private
+function WorldRenderer:hasSideNeighbours(chunk)
+    local position = chunk:getPosition()
+    local x, y, z = position.x, position.y, position.z
+
+    return self.world:getChunk(x, y, z + 1) ~= nil
+        and self.world:getChunk(x, y, z - 1) ~= nil
+        and self.world:getChunk(x - 1, y, z) ~= nil
+        and self.world:getChunk(x + 1, y, z) ~= nil
 end
 
 return WorldRenderer
