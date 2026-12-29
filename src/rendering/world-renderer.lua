@@ -1,8 +1,8 @@
 local Middleclass = require("lib.middleclass")
 local Cpml = require("lib.cpml")
 
-local jobs = love.thread.getChannel("jobs")
-local results = love.thread.getChannel("results")
+local jobs = love.thread.getChannel("mesh-worker-jobs")
+local results = love.thread.getChannel("mesh-worker-results")
 
 local vertexFormat = {
     { "VertexPosition", "float", 3 },
@@ -29,7 +29,7 @@ function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextur
     self.maxPendingCount = 32
 
     self.workers = {}
-    for _ = 1, 4 do
+    for _ = 1, 5 do
         local worker = love.thread.newThread("src/rendering/mesh-worker.lua")
         worker:start(blockRegistry.blocksByIndex, blockRegistry.opaqueByIndex)
 

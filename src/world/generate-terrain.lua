@@ -1,3 +1,7 @@
+local Ffi = require("ffi")
+
+local Chunk = require("src.world.chunk")
+
 local octaves = {
     { amplitude = 1,     frequency = 0.01, seed = 12345 },
     { amplitude = 0.5,   frequency = 0.02, seed = 67890 },
@@ -10,15 +14,14 @@ for _, octave in ipairs(octaves) do
     totalAmplitude = totalAmplitude + octave.amplitude
 end
 
-local function generateTerrain(chunk, blockRegistry)
-    local grassBlock = blockRegistry:getById("grass_block")
-    local dirtBlock = blockRegistry:getById("dirt")
-    local stoneBlock = blockRegistry:getById("stone")
+local function generateTerrain(blocksData, chunkX, chunkY, chunkZ, blockIndices)
+    local size = Chunk.size
+    local blocks = Ffi.cast("uint8_t*", blocksData:getFFIPointer())
 
-    for x = 0, chunk.size - 1 do
-        for z = 0, chunk.size - 1 do
-            local worldX = chunk.position.x * chunk.size + x
-            local worldZ = chunk.position.z * chunk.size + z
+    for x = 0, size - 1 do
+        for z = 0, size - 1 do
+            local worldX = chunkX * size + x
+            local worldZ = chunkZ * size + z
 
             local noise = 0
             for _, octave in ipairs(octaves) do
@@ -33,15 +36,16 @@ local function generateTerrain(chunk, blockRegistry)
             noise = noise / totalAmplitude
 
             local height = math.floor(noise * 12) + 64
-            for y = 0, chunk.size - 1 do
-                local worldY = chunk.position.y * chunk.size + y
+            for y = 0, size - 1 do
+                local worldY = chunkY * size + y
+                local index = x + y * size + z * size * size
 
                 if worldY == height then
-                    chunk:setBlock(x, y, z, grassBlock.index)
+                    blocks[index] = blockIndices.grass
                 elseif worldY < height and worldY >= height - 3 then
-                    chunk:setBlock(x, y, z, dirtBlock.index)
+                    blocks[index] = blockIndices.dirt
                 elseif worldY < height - 3 then
-                    chunk:setBlock(x, y, z, stoneBlock.index)
+                    blocks[index] = blockIndices.stone
                 end
             end
         end

@@ -3,7 +3,8 @@ local Cpml = require("lib.cpml")
 
 local Chunk = require("src.world.chunk")
 
-local generateTerrain = require("src.world.generate-terrain")
+local jobs = love.thread.getChannel("terrain-worker-jobs")
+local results = love.thread.getChannel("terrain-worker-results")
 
 ---@class World
 ---@overload fun(blockRegistry: BlockRegistry): World
@@ -12,7 +13,11 @@ local World = Middleclass("World")
 ---@private
 ---@param blockRegistry BlockRegistry
 function World:initialize(blockRegistry)
-    self.blockRegistry = blockRegistry
+    self.blockIndices = {
+        grass = blockRegistry:getById("grass_block").index,
+        dirt = blockRegistry:getById("dirt").index,
+        stone = blockRegistry:getById("stone").index,
+    }
 
     self.chunks = {}
     self.chunksByPosition = {}
@@ -21,35 +26,45 @@ function World:initialize(blockRegistry)
     self.unloadRadius = self.loadRadius + 4
 
     self.loadOffsets = self:createLoadOffsets(self.loadRadius)
-    self.generationLimit = 2
 
     self.heightInChunks = 4
+
+    self.workers = {}
+    for _ = 1, 4 do
+        local worker = love.thread.newThread("src/world/terrain-worker.lua")
+        worker:start(self.blockIndices)
+
+        table.insert(self.workers, worker)
+    end
+
+    self.pendingColumns = {}
+    self.pendingCount = 0
+    self.maxPendingCount = 16
 end
 
 function World:update(position)
     local chunkX = math.floor(position.x / Chunk.size)
     local chunkZ = math.floor(position.z / Chunk.size)
 
+    self:receiveColumns()
     self:loadChunks(chunkX, chunkZ)
     self:unloadChunks(chunkX, chunkZ)
 end
 
 function World:loadChunks(chunkX, chunkZ)
-    local generatedCount = 0
-
     for _, offset in ipairs(self.loadOffsets) do
+        if (self.pendingCount >= self.maxPendingCount) then
+            break
+        end
+
         local x = chunkX + offset.x
         local z = chunkZ + offset.z
 
-        if (not self:getChunk(x, 0, z)) then
-            for y = 0, self.heightInChunks - 1 do
-                self:generate(Cpml.vec3(x, y, z))
-            end
-            generatedCount = generatedCount + 1
+        local isLoaded = self:getChunk(x, 0, z) ~= nil
+        local isPending = self.pendingColumns[self:toKey(x, 0, z)] ~= nil
 
-            if (generatedCount >= self.generationLimit) then
-                break
-            end
+        if (not isLoaded and not isPending) then
+            self:requestColumn(x, z)
         end
     end
 end
@@ -70,16 +85,50 @@ function World:unloadChunks(chunkX, chunkZ)
     end
 end
 
-function World:generate(position)
-    local chunk = Chunk(position)
-    local key = self:toKey(position.x, position.y, position.z)
+---@private
+function World:requestColumn(chunkX, chunkZ)
+    local id = self:toKey(chunkX, 0, chunkZ)
 
-    table.insert(self.chunks, chunk)
-    self.chunksByPosition[key] = chunk
+    local chunks = {}
+    local column = {}
 
-    generateTerrain(chunk, self.blockRegistry)
+    for y = 0, self.heightInChunks - 1 do
+        local chunk = Chunk(Cpml.vec3(chunkX, y, chunkZ))
 
-    return chunk
+        table.insert(chunks, chunk)
+        table.insert(column, chunk.blocks)
+    end
+
+    jobs:push({
+        id = id,
+        chunkX = chunkX,
+        chunkZ = chunkZ,
+        column = column,
+    })
+
+    self.pendingColumns[id] = chunks
+    self.pendingCount = self.pendingCount + 1
+end
+
+---@private
+function World:receiveColumns()
+    while true do
+        local result = results:pop()
+        if (result == nil) then
+            break
+        end
+
+        for _, chunk in ipairs(self.pendingColumns[result.id]) do
+            local position = chunk:getPosition()
+            local key = self:toKey(position.x, position.y, position.z)
+
+            table.insert(self.chunks, chunk)
+            self.chunksByPosition[key] = chunk
+        end
+
+        self.pendingColumns[result.id] = nil
+        self.pendingCount = self.pendingCount - 1
+    end
 end
 
 function World:getBlock(x, y, z)

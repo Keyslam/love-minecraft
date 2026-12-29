@@ -5,8 +5,8 @@ require("love.thread")
 
 local chunkToMesh = require("src.rendering.chunk-to-mesh")
 
-local jobs = love.thread.getChannel("jobs")
-local results = love.thread.getChannel("results")
+local jobs = love.thread.getChannel("mesh-worker-jobs")
+local results = love.thread.getChannel("mesh-worker-results")
 
 while true do
     local job = jobs:demand()
