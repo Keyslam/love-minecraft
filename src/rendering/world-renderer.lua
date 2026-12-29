@@ -27,10 +27,12 @@ function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextur
     self.chunkMeshes = {}
 end
 
-function WorldRenderer:draw()
+function WorldRenderer:draw(frustum)
     for _, chunk in ipairs(self.world:getChunks()) do
         local chunkData = self.chunkMeshes[chunk] or self:buildMesh(chunk)
-        self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
+        if (Cpml.intersect.aabb_frustum(chunkData.bounds, frustum)) then
+            self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
+        end
     end
 end
 
@@ -57,9 +59,16 @@ function WorldRenderer:buildMesh(chunk)
     vertices:release()
     indices:release()
 
-    local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), position * chunk.size)
+    local worldPosition = position * chunk.size
 
-    self.chunkMeshes[chunk] = { mesh = mesh, transform = transform }
+    local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), worldPosition)
+
+    local bounds = {
+        min = worldPosition,
+        max = worldPosition + Cpml.vec3(chunk.size, chunk.size, chunk.size),
+    }
+
+    self.chunkMeshes[chunk] = { mesh = mesh, transform = transform, bounds = bounds }
 
     return self.chunkMeshes[chunk]
 end

@@ -58,6 +58,13 @@ function Renderer:toggleWireframe()
     self.wireframe = not self.wireframe
 end
 
+function Renderer:getFrustum()
+    local view = self.camera:getViewMatrix()
+    local viewProjection = Cpml.mat4.mul(Cpml.mat4(), self.projectionMatrix, view)
+
+    return viewProjection:to_frustum()
+end
+
 ---@private
 function Renderer:createTarget()
     local width, height = love.graphics.getDimensions()

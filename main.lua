@@ -33,7 +33,7 @@ function love.update(dt)
 end
 
 function love.draw()
-    worldRenderer:draw()
+    worldRenderer:draw(renderer:getFrustum())
 
     renderer:draw()
     hud:draw()
