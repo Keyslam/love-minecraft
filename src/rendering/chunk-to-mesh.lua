@@ -77,7 +77,8 @@ local faceIndices = { 1, 3, 2, 2, 3, 4 }
 
 ---@param chunk Chunk
 ---@param blockRegistry BlockRegistry
-local function chunkToMesh(chunk, blockRegistry)
+---@param chunkNeighbours table<integer, Chunk?>
+local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
     local vertices = {}
     local indices = {}
 
@@ -92,7 +93,7 @@ local function chunkToMesh(chunk, blockRegistry)
 
                 local block = blockRegistry:getByIndex(blockIndex)
 
-                for _, direction in ipairs(directions) do
+                for i, direction in ipairs(directions) do
                     local neighbourX = x + direction.neighbourOffset[1]
                     local neighbourY = y + direction.neighbourOffset[2]
                     local neighbourZ = z + direction.neighbourOffset[3]
@@ -103,6 +104,12 @@ local function chunkToMesh(chunk, blockRegistry)
                        neighbourY >= 0 and neighbourY < chunk.size and
                        neighbourZ >= 0 and neighbourZ < chunk.size then
                         neighbourBlockIndex = chunk:getBlock(neighbourX, neighbourY, neighbourZ)
+                    elseif chunkNeighbours[i] then
+                        neighbourBlockIndex = chunkNeighbours[i]:getBlock(
+                            neighbourX % chunk.size,
+                            neighbourY % chunk.size,
+                            neighbourZ % chunk.size
+                        )
                     end
 
                     local neighbour = blockRegistry:getByIndex(neighbourBlockIndex)

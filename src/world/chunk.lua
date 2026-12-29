@@ -4,11 +4,11 @@ local Ffi = require("ffi")
 ---@class Chunk
 ---@overload fun(position: table): Chunk
 local Chunk = Middleclass("Chunk")
+Chunk.size = 32
 
 ---@private
 ---@param position table
 function Chunk:initialize(position)
-    self.size = 32
     self.position = position
     self.blocks = love.data.newByteData(self.size * self.size * self.size)
     self.pointer = Ffi.cast("uint8_t*", self.blocks:getPointer())

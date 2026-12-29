@@ -36,12 +36,25 @@ end
 
 ---@private
 function WorldRenderer:buildMesh(chunk)
-    local vertices, indices = chunkToMesh(chunk, self.blockRegistry)
+    local position = chunk:getPosition()
+    local x, y, z = position.x, position.y, position.z
+
+    local neighbours = {
+        self.world:getChunk(x, y, z + 1),
+        self.world:getChunk(x, y, z - 1),
+        self.world:getChunk(x - 1, y, z),
+        self.world:getChunk(x + 1, y, z),
+        self.world:getChunk(x, y - 1, z),
+        self.world:getChunk(x, y + 1, z),
+    }
+
+    local vertices, indices = chunkToMesh(chunk, self.blockRegistry, neighbours)
+
     local mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
     mesh:setVertexMap(indices)
     mesh:setTexture(self.blockTextures:getTexture())
 
-    local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), chunk:getPosition() * chunk.size)
+    local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), position * chunk.size)
 
     self.chunkMeshes[chunk] = { mesh = mesh, transform = transform }
 
