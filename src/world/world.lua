@@ -22,6 +22,8 @@ function World:initialize(blockRegistry)
     self.chunks = {}
     self.chunksByPosition = {}
 
+    self.addedChunks = {}
+
     self.loadRadius = 32
     self.unloadRadius = self.loadRadius + 4
 
@@ -40,21 +42,37 @@ function World:initialize(blockRegistry)
     self.pendingColumns = {}
     self.pendingCount = 0
     self.maxPendingCount = 16
+
+    self.lastChunkX = nil
+    self.lastChunkZ = nil
+    self.allRequested = false
 end
 
 function World:update(position)
     local chunkX = math.floor(position.x / Chunk.size)
     local chunkZ = math.floor(position.z / Chunk.size)
 
+    local hasMoved = (self.lastChunkX ~= chunkX or self.lastChunkZ ~= chunkZ)
+
     self:receiveColumns()
-    self:loadChunks(chunkX, chunkZ)
-    self:unloadChunks(chunkX, chunkZ)
+
+    if (hasMoved) then
+        self.lastChunkX = chunkX
+        self.lastChunkZ = chunkZ
+        self.allRequested = false
+
+        self:unloadChunks(chunkX, chunkZ)
+    end
+
+    if (not self.allRequested) then
+        self:loadChunks(chunkX, chunkZ)
+    end
 end
 
 function World:loadChunks(chunkX, chunkZ)
     for _, offset in ipairs(self.loadOffsets) do
         if (self.pendingCount >= self.maxPendingCount) then
-            break
+            return
         end
 
         local x = chunkX + offset.x
@@ -67,6 +85,8 @@ function World:loadChunks(chunkX, chunkZ)
             self:requestColumn(x, z)
         end
     end
+
+    self.allRequested = true
 end
 
 function World:unloadChunks(chunkX, chunkZ)
@@ -123,12 +143,21 @@ function World:receiveColumns()
             local key = self:toKey(position.x, position.y, position.z)
 
             table.insert(self.chunks, chunk)
+            table.insert(self.addedChunks, chunk)
+
             self.chunksByPosition[key] = chunk
         end
 
         self.pendingColumns[result.id] = nil
         self.pendingCount = self.pendingCount - 1
     end
+end
+
+function World:takeAddedChunks()
+    local chunks = self.addedChunks
+    self.addedChunks = {}
+
+    return chunks
 end
 
 function World:getBlock(x, y, z)

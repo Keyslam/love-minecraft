@@ -26,6 +26,7 @@ function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextur
     self.blockTextures = blockTextures
 
     self.chunkMeshes = {}
+    self.waitingChunks = {}
     self.maxPendingCount = 32
 
     self.workers = {}
@@ -42,36 +43,58 @@ function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextur
 end
 
 function WorldRenderer:draw(frustum)
-    for chunk, chunkData in pairs(self.chunkMeshes) do
-        if (chunk.isReleased) then
-            if (chunkData.mesh) then
-                chunkData.mesh:release()
-            end
-
-            self.chunkMeshes[chunk] = nil
-        end
+    for _, chunk in ipairs(self.world:takeAddedChunks()) do
+        table.insert(self.waitingChunks, chunk)
     end
 
     self:receiveMeshes()
+    self:requestMeshes()
+    self:queueMeshes(frustum)
+end
 
-    for _, chunk in ipairs(self.world:getChunks()) do
-        local chunkData = self.chunkMeshes[chunk]
+---@private
+function WorldRenderer:requestMeshes()
+    if (self.pendingCount >= self.maxPendingCount) then
+        return
+    end
 
-        if (chunkData == nil and self.pendingCount < self.maxPendingCount and self:hasSideNeighbours(chunk)) then
-            chunkData = self:requestMesh(chunk)
+    local count = #self.waitingChunks
+    local kept = 0
+
+    for i = 1, count do
+        local chunk = self.waitingChunks[i]
+        self.waitingChunks[i] = nil
+
+        if (not chunk.isReleased) then
+            if (self.pendingCount < self.maxPendingCount and self:hasSideNeighbours(chunk)) then
+                self:requestMesh(chunk)
+            else
+                kept = kept + 1
+                self.waitingChunks[kept] = chunk
+            end
         end
+    end
+end
 
-        if (chunkData == nil or chunkData.mesh == nil) then
-            goto continue
+---@private
+function WorldRenderer:queueMeshes(frustum)
+    local count = #self.chunkMeshes
+    local kept = 0
+
+    for i = 1, count do
+        local chunkMesh = self.chunkMeshes[i]
+        self.chunkMeshes[i] = nil
+
+        if (chunkMesh.chunk.isReleased) then
+            chunkMesh.mesh:release()
+        else
+            kept = kept + 1
+            self.chunkMeshes[kept] = chunkMesh
+
+            if (Cpml.intersect.aabb_frustum(chunkMesh.bounds, frustum)) then
+                self.renderQueue:addMesh(chunkMesh.mesh, chunkMesh.transform)
+            end
         end
-
-        if (not Cpml.intersect.aabb_frustum(chunkData.bounds, frustum)) then
-            goto continue
-        end
-
-        self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
-
-        ::continue::
     end
 end
 
@@ -100,8 +123,6 @@ function WorldRenderer:requestMesh(chunk)
 
     self.pendingChunks[job.id] = chunk
     self.pendingCount = self.pendingCount + 1
-
-    self.chunkMeshes[chunk] = {}
 end
 
 ---@private
@@ -116,7 +137,7 @@ function WorldRenderer:receiveMeshes()
         self.pendingChunks[result.id] = nil
         self.pendingCount = self.pendingCount - 1
 
-        if (not chunk.isReleased) then
+        if (result.vertices ~= nil and not chunk.isReleased) then
             self:createMesh(chunk, result.vertices, result.indices)
         end
 
@@ -129,12 +150,9 @@ end
 
 ---@private
 function WorldRenderer:createMesh(chunk, vertices, indices)
-    local mesh
-    if (vertices ~= nil and indices ~= nil) then
-        mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
-        mesh:setVertexMap(indices, "uint32")
-        mesh:setTexture(self.blockTextures:getTexture())
-    end
+    local mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
+    mesh:setVertexMap(indices, "uint32")
+    mesh:setTexture(self.blockTextures:getTexture())
 
     local position = chunk:getPosition()
     local worldPosition = position * chunk.size
@@ -146,9 +164,7 @@ function WorldRenderer:createMesh(chunk, vertices, indices)
         max = worldPosition + Cpml.vec3(chunk.size, chunk.size, chunk.size),
     }
 
-    self.chunkMeshes[chunk] = { mesh = mesh, transform = transform, bounds = bounds }
-
-    return self.chunkMeshes[chunk]
+    table.insert(self.chunkMeshes, { chunk = chunk, mesh = mesh, transform = transform, bounds = bounds })
 end
 
 ---@private
