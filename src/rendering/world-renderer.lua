@@ -51,8 +51,11 @@ function WorldRenderer:buildMesh(chunk)
     local vertices, indices = chunkToMesh(chunk, self.blockRegistry, neighbours)
 
     local mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
-    mesh:setVertexMap(indices)
+    mesh:setVertexMap(indices, "uint32")
     mesh:setTexture(self.blockTextures:getTexture())
+
+    vertices:release()
+    indices:release()
 
     local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), position * chunk.size)
 

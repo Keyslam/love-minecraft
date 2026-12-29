@@ -23,6 +23,7 @@ local BlockRegistry = Middleclass("BlockRegistry")
 function BlockRegistry:initialize(blockTextures)
     self.blocksByIndex = {}
     self.blocksById = {}
+    self.opaqueByIndex = {}
 
     for _, definition in ipairs(Blocks) do
         self:register(definition, blockTextures)
@@ -61,6 +62,7 @@ function BlockRegistry:register(definition, blockTextures)
 
     self.blocksByIndex[index] = block
     self.blocksById[id] = block
+    self.opaqueByIndex[index] = block.opaque
 end
 
 ---@private

@@ -1,3 +1,23 @@
+local Chunk = require("src.world.chunk")
+local Ffi = require("ffi")
+
+Ffi.cdef [[
+    typedef struct {
+        float x, y, z;
+        float u, v, layer;
+        uint8_t r, g, b, a;
+    } Vertex;
+]]
+
+local maxFaces = Chunk.size ^ 3 / 2 * 6
+
+local vertexSize = Ffi.sizeof("Vertex")
+local verticesData = love.data.newByteData(maxFaces * 4 * vertexSize)
+local indicesData = love.data.newByteData(maxFaces * 6 * 4)
+
+local vertices = Ffi.cast("Vertex*", verticesData:getFFIPointer())
+local indices = Ffi.cast("uint32_t*", indicesData:getFFIPointer())
+
 local directions = {
     -- Front
     {
@@ -73,19 +93,23 @@ local directions = {
     },
 }
 
-local faceIndices = { 1, 3, 2, 2, 3, 4 }
+local faceIndices = { 0, 2, 1, 1, 2, 3 }
 
 ---@param chunk Chunk
 ---@param blockRegistry BlockRegistry
 ---@param chunkNeighbours table<integer, Chunk?>
 local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
-    local vertices = {}
-    local indices = {}
+    local opaqueByIndex = blockRegistry.opaqueByIndex
+    local blocks = chunk.pointer
+    local size = chunk.size
 
-    for z = 0, chunk.size - 1 do
-        for y = 0, chunk.size - 1 do
-            for x = 0, chunk.size - 1 do
-                local blockIndex = chunk:getBlock(x, y, z)
+    local vertexCount = 0
+    local indexCount = 0
+
+    for z = 0, size - 1 do
+        for y = 0, size - 1 do
+            for x = 0, size - 1 do
+                local blockIndex = blocks[x + y * size + z * size * size]
 
                 if blockIndex == 0 then
                     goto continue
@@ -100,40 +124,48 @@ local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
 
                     local neighbourBlockIndex = 0
 
-                    if neighbourX >= 0 and neighbourX < chunk.size and
-                       neighbourY >= 0 and neighbourY < chunk.size and
-                       neighbourZ >= 0 and neighbourZ < chunk.size then
-                        neighbourBlockIndex = chunk:getBlock(neighbourX, neighbourY, neighbourZ)
+                    if neighbourX >= 0 and neighbourX < size and
+                        neighbourY >= 0 and neighbourY < size and
+                        neighbourZ >= 0 and neighbourZ < size then
+                        neighbourBlockIndex = blocks[neighbourX + neighbourY * size + neighbourZ * size * size]
                     elseif chunkNeighbours[i] then
                         neighbourBlockIndex = chunkNeighbours[i]:getBlock(
-                            neighbourX % chunk.size,
-                            neighbourY % chunk.size,
-                            neighbourZ % chunk.size
+                            neighbourX % size,
+                            neighbourY % size,
+                            neighbourZ % size
                         )
+                    elseif neighbourY < 0 then
+                        neighbourBlockIndex = blockIndex
                     end
 
-                    local neighbour = blockRegistry:getByIndex(neighbourBlockIndex)
-                    if not neighbour.opaque then
+                    if not opaqueByIndex[neighbourBlockIndex] then
                         local face = block.faces[direction.face]
                         local tint = face.tint
-                        local offset = #vertices
+                        local offset = vertexCount
 
-                        local tintedBrightness = {
-                            tint[1] * direction.brightness,
-                            tint[2] * direction.brightness,
-                            tint[3] * direction.brightness,
-                        }
+                        local tintedBrightnessR = tint[1] * direction.brightness
+                        local tintedBrightnessG = tint[2] * direction.brightness
+                        local tintedBrightnessB = tint[3] * direction.brightness
 
                         for _, corner in ipairs(direction.corners) do
-                            table.insert(vertices, {
-                                x + corner[1], y + corner[2], z + corner[3],
-                                corner[4], corner[5], face.layer,
-                                tintedBrightness[1], tintedBrightness[2], tintedBrightness[3], 1,
-                            })
+                            local vertex = vertices[vertexCount]
+                            vertex.x = x + corner[1]
+                            vertex.y = y + corner[2]
+                            vertex.z = z + corner[3]
+                            vertex.u = corner[4]
+                            vertex.v = corner[5]
+                            vertex.layer = face.layer
+                            vertex.r = tintedBrightnessR * 255
+                            vertex.g = tintedBrightnessG * 255
+                            vertex.b = tintedBrightnessB * 255
+                            vertex.a = 255
+
+                            vertexCount = vertexCount + 1
                         end
 
                         for _, index in ipairs(faceIndices) do
-                            table.insert(indices, offset + index)
+                            indices[indexCount] = offset + index
+                            indexCount = indexCount + 1
                         end
                     end
                 end
@@ -143,7 +175,8 @@ local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
         end
     end
 
-    return vertices, indices
+    return love.data.newByteData(verticesData, 0, vertexCount * vertexSize),
+    love.data.newByteData(indicesData, 0, indexCount * 4)
 end
 
 return chunkToMesh
