@@ -30,7 +30,7 @@ end
 function love.draw()
     worldRenderer:draw(renderer:getFrustum())
 
-    renderer:draw()
+    renderer:draw(world.loadRadius)
     hud:draw()
 end
 

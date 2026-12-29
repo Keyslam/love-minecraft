@@ -21,7 +21,7 @@ function Renderer:initialize(renderQueue, camera)
     self.wireframe = false
 end
 
-function Renderer:draw()
+function Renderer:draw(loadRadius)
     love.graphics.push("all")
 
     love.graphics.setCanvas(self.target)
@@ -33,6 +33,16 @@ function Renderer:draw()
 
     self.shader:send("projection", "column", self.projectionMatrix)
     self.shader:send("view", "column", self.camera:getViewMatrix())
+
+    local position = self.camera.position
+    self.shader:send("cameraPosition", { position.x, position.y, position.z })
+    self.shader:send("fogColor", self.skycolor)
+
+    local fogEnd = (loadRadius - 2.5) * 32
+    local fogStart = fogEnd * 0.6
+
+    self.shader:send("fogStart", fogStart)
+    self.shader:send("fogEnd", fogEnd)
 
     local queue = self.renderQueue:getQueue()
     for _, command in ipairs(queue) do
