@@ -1,0 +1,51 @@
+local Middleclass = require("lib.middleclass")
+local Cpml = require("lib.cpml")
+
+local chunkToMesh = require("src.rendering.chunk-to-mesh")
+
+local vertexFormat = {
+    { "VertexPosition", "float", 3 },
+    { "VertexTexCoord", "float", 3 },
+    { "VertexColor",    "byte",  4 },
+}
+
+---@class WorldRenderer
+---@overload fun(world: World, renderQueue: RenderQueue, blockRegistry: BlockRegistry, blockTextures: BlockTextures): WorldRenderer
+local WorldRenderer = Middleclass("WorldRenderer")
+
+---@private
+---@param world World
+---@param renderQueue RenderQueue
+---@param blockRegistry BlockRegistry
+---@param blockTextures BlockTextures
+function WorldRenderer:initialize(world, renderQueue, blockRegistry, blockTextures)
+    self.world = world
+    self.renderQueue = renderQueue
+    self.blockRegistry = blockRegistry
+    self.blockTextures = blockTextures
+
+    self.chunkMeshes = {}
+end
+
+function WorldRenderer:draw()
+    for _, chunk in ipairs(self.world:getChunks()) do
+        local chunkData = self.chunkMeshes[chunk] or self:buildMesh(chunk)
+        self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
+    end
+end
+
+---@private
+function WorldRenderer:buildMesh(chunk)
+    local vertices, indices = chunkToMesh(chunk, self.blockRegistry)
+    local mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
+    mesh:setVertexMap(indices)
+    mesh:setTexture(self.blockTextures:getTexture())
+
+    local transform = Cpml.mat4.translate(Cpml.mat4(), Cpml.mat4(), chunk:getPosition() * chunk.size)
+
+    self.chunkMeshes[chunk] = { mesh = mesh, transform = transform }
+
+    return self.chunkMeshes[chunk]
+end
+
+return WorldRenderer

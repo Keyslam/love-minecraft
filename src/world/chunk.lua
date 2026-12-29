@@ -2,11 +2,14 @@ local Middleclass = require("lib.middleclass")
 local Ffi = require("ffi")
 
 ---@class Chunk
----@overload fun(): Chunk
+---@overload fun(position: table): Chunk
 local Chunk = Middleclass("Chunk")
 
-function Chunk:initialize()
+---@private
+---@param position table
+function Chunk:initialize(position)
     self.size = 32
+    self.position = position
     self.blocks = love.data.newByteData(self.size * self.size * self.size)
     self.pointer = Ffi.cast("uint8_t*", self.blocks:getPointer())
 end
@@ -21,7 +24,16 @@ function Chunk:getBlock(x, y, z)
     return self.pointer[index]
 end
 
+function Chunk:getPosition()
+    return self.position
+end
+
+---@private
 function Chunk:xyzToIndex(x, y, z)
+    if (x < 0 or x >= self.size or y < 0 or y >= self.size or z < 0 or z >= self.size) then
+        error(string.format("Coordinates out of bounds: (%d, %d, %d)", x, y, z))
+    end
+
     return x + (y * self.size) + (z * self.size * self.size)
 end
 

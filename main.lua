@@ -11,11 +11,8 @@ local renderer = require("src.rendering.renderer")(renderQueue, camera)
 local blockTextures = require("src.rendering.block-textures")()
 local blockRegistry = require("src.core.block-registry")(blockTextures)
 
-local chunk = require("src.world.chunk")()
-local chunkToMesh = require("src.rendering.chunk-to-mesh")
-
-local chunkMesh = nil
-local chunkTransform = Cpml.mat4()
+local world = require("src.world.world")(blockRegistry)
+local worldRenderer = require("src.rendering.world-renderer")(world, renderQueue, blockRegistry, blockTextures)
 
 local hud = require("src.rendering.hud")()
 
@@ -24,34 +21,11 @@ local capturingMouse = true
 function love.load()
     love.mouse.setRelativeMode(capturingMouse)
 
-    for x = 0, chunk.size - 1 do
-        for y = 0, chunk.size - 1 do
-            for z = 0, chunk.size - 1 do
-                if ((x >= 12 and x <= 19) and (z >= 12 and z <= 19)) then
-                    goto continue
-                end
-
-                if (y == 0) then
-                    chunk:setBlock(x, y, z, blockRegistry:getById("cobblestone").index)
-                elseif (y == 1) then
-                    chunk:setBlock(x, y, z, blockRegistry:getById("dirt").index)
-                elseif (y == 2) then
-                    chunk:setBlock(x, y, z, blockRegistry:getById("grass_block").index)
-                end
-
-                ::continue::
-            end
+    for x = -4, 4 do
+        for z = -4, 4 do
+            world:generate(Cpml.vec3(x, 0, z))
         end
     end
-
-    local vertices, indices = chunkToMesh(chunk, blockRegistry)
-    chunkMesh = love.graphics.newMesh({
-        { "VertexPosition", "float", 3 },
-        { "VertexTexCoord", "float", 3 },
-        { "VertexColor",    "byte",  4 },
-    }, vertices, "triangles")
-    chunkMesh:setVertexMap(indices)
-    chunkMesh:setTexture(blockTextures:getTexture())
 end
 
 function love.update(dt)
@@ -59,7 +33,7 @@ function love.update(dt)
 end
 
 function love.draw()
-    renderQueue:addMesh(chunkMesh, chunkTransform)
+    worldRenderer:draw()
 
     renderer:draw()
     hud:draw()
