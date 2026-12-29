@@ -37,6 +37,11 @@ local Blocks = {
         id = "cobblestone",
         textures = "cobblestone",
     },
+    {
+        index = 4,
+        id = "stone",
+        textures = "stone",
+    }
 }
 
 return Blocks
