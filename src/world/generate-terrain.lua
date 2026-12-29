@@ -14,9 +14,25 @@ for _, octave in ipairs(octaves) do
     totalAmplitude = totalAmplitude + octave.amplitude
 end
 
-local function generateTerrain(blocksData, chunkX, chunkY, chunkZ, blockIndices)
+local function determineBlock(blockIndices, worldY, height)
+    if worldY == height then
+        return blockIndices.grass
+    elseif worldY < height and worldY >= height - 3 then
+        return blockIndices.dirt
+    elseif worldY < height - 3 then
+        return blockIndices.stone
+    end
+
+    return blockIndices.air
+end
+
+local function generateTerrain(blocksData, chunkX, chunkY, chunkZ, blockIndices, opaqueByIndex)
     local size = Chunk.size
     local blocks = Ffi.cast("uint8_t*", blocksData:getFFIPointer())
+
+    local airCount = 0
+    local opaqueCount = 0
+    local bottomOpaqueCount = 0
 
     for x = 0, size - 1 do
         for z = 0, size - 1 do
@@ -40,16 +56,29 @@ local function generateTerrain(blocksData, chunkX, chunkY, chunkZ, blockIndices)
                 local worldY = chunkY * size + y
                 local index = x + y * size + z * size * size
 
-                if worldY == height then
-                    blocks[index] = blockIndices.grass
-                elseif worldY < height and worldY >= height - 3 then
-                    blocks[index] = blockIndices.dirt
-                elseif worldY < height - 3 then
-                    blocks[index] = blockIndices.stone
+                local block = determineBlock(blockIndices, worldY, height)
+                blocks[index] = block
+
+                if (opaqueByIndex[block]) then
+                    opaqueCount = opaqueCount + 1
+
+                    if y == 0 then
+                        bottomOpaqueCount = bottomOpaqueCount + 1
+                    end
+                end
+
+                if block == blockIndices.air then
+                    airCount = airCount + 1
                 end
             end
         end
     end
+
+    return {
+        isEmpty = airCount == size * size * size,
+        isSolid = opaqueCount == size * size * size,
+        hasSolidBottom = bottomOpaqueCount == size * size
+    }
 end
 
 return generateTerrain

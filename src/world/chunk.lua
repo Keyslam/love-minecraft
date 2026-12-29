@@ -14,6 +14,12 @@ function Chunk:initialize(position)
     self.pointer = Ffi.cast("uint8_t*", self.blocks:getPointer())
 
     self.isReleased = false
+
+    self.flags = {
+        isEmpty = false,
+        isSolid = false,
+        hasSolidBottom = false,
+    }
 end
 
 function Chunk:setBlock(x, y, z, blockIndex)

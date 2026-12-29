@@ -1,4 +1,4 @@
-local blockIndices = ...
+local blockIndices, opaqueByIndex = ...
 
 require("love.data")
 require("love.thread")
@@ -12,18 +12,21 @@ local results = love.thread.getChannel("terrain-worker-results")
 while true do
     local job = jobs:demand()
 
-    for i, blocks in ipairs(job.column) do
+    local flags = {}
 
-        generateTerrain(
+    for i, blocks in ipairs(job.column) do
+        flags[i] = generateTerrain(
             blocks,
             job.chunkX,
             i - 1,
             job.chunkZ,
-            blockIndices
+            blockIndices,
+            opaqueByIndex
         )
     end
 
     results:push({
         id = job.id,
+        flags = flags
     })
 end

@@ -65,9 +65,11 @@ function WorldRenderer:requestMeshes()
         local chunk = self.waitingChunks[i]
         self.waitingChunks[i] = nil
 
-        if (not chunk.isReleased) then
+        if (not chunk.isReleased and not chunk.flags.isEmpty) then
             if (self.pendingCount < self.maxPendingCount and self:hasSideNeighbours(chunk)) then
-                self:requestMesh(chunk)
+                if (not self:isBuried(chunk)) then
+                    self:requestMesh(chunk)
+                end
             else
                 kept = kept + 1
                 self.waitingChunks[kept] = chunk
@@ -182,6 +184,26 @@ function WorldRenderer:hasSideNeighbours(chunk)
         and self.world:getChunk(x, y, z - 1) ~= nil
         and self.world:getChunk(x - 1, y, z) ~= nil
         and self.world:getChunk(x + 1, y, z) ~= nil
+end
+
+---@private
+function WorldRenderer:isBuried(chunk)
+    if (not chunk.flags.isSolid) then
+        return false
+    end
+
+    local position = chunk:getPosition()
+    local x, y, z = position.x, position.y, position.z
+
+    local above = self.world:getChunk(x, y + 1, z)
+    local below = self.world:getChunk(x, y - 1, z)
+
+    return self.world:getChunk(x, y, z + 1).flags.isSolid
+        and self.world:getChunk(x, y, z - 1).flags.isSolid
+        and self.world:getChunk(x - 1, y, z).flags.isSolid
+        and self.world:getChunk(x + 1, y, z).flags.isSolid
+        and above ~= nil and above.flags.hasSolidBottom
+        and (below == nil or below.flags.isSolid)
 end
 
 return WorldRenderer

@@ -14,6 +14,7 @@ local World = Middleclass("World")
 ---@param blockRegistry BlockRegistry
 function World:initialize(blockRegistry)
     self.blockIndices = {
+        air = blockRegistry:getById("air").index,
         grass = blockRegistry:getById("grass_block").index,
         dirt = blockRegistry:getById("dirt").index,
         stone = blockRegistry:getById("stone").index,
@@ -34,7 +35,7 @@ function World:initialize(blockRegistry)
     self.workers = {}
     for _ = 1, 4 do
         local worker = love.thread.newThread("src/world/terrain-worker.lua")
-        worker:start(self.blockIndices)
+        worker:start(self.blockIndices, blockRegistry.opaqueByIndex)
 
         table.insert(self.workers, worker)
     end
@@ -138,7 +139,9 @@ function World:receiveColumns()
             break
         end
 
-        for _, chunk in ipairs(self.pendingColumns[result.id]) do
+        for i, chunk in ipairs(self.pendingColumns[result.id]) do
+            chunk.flags = result.flags[i]
+
             local position = chunk:getPosition()
             local key = self:toKey(position.x, position.y, position.z)
 
