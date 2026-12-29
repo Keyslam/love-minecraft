@@ -12,8 +12,7 @@ while true do
     local job = jobs:demand()
 
     local vertices, indices = chunkToMesh(
-        job.blocks,
-        job.neighbours,
+        job.chunks,
         blocksByIndex,
         opaqueByIndex
     )

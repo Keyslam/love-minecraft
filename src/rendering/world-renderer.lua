@@ -1,6 +1,8 @@
 local Middleclass = require("lib.middleclass")
 local Cpml = require("lib.cpml")
 
+local toRegionIndex = require("src.rendering.to-region-index")
+
 local jobs = love.thread.getChannel("mesh-worker-jobs")
 local results = love.thread.getChannel("mesh-worker-results")
 
@@ -66,7 +68,7 @@ function WorldRenderer:requestMeshes()
         self.waitingChunks[i] = nil
 
         if (not chunk.isReleased and not chunk.flags.isEmpty) then
-            if (self.pendingCount < self.maxPendingCount and self:hasSideNeighbours(chunk)) then
+            if (self.pendingCount < self.maxPendingCount and self:hasNeighbours(chunk)) then
                 if (not self:isBuried(chunk)) then
                     self:requestMesh(chunk)
                 end
@@ -105,19 +107,18 @@ function WorldRenderer:requestMesh(chunk)
     local position = chunk:getPosition()
     local x, y, z = position.x, position.y, position.z
 
-    local neighbours = {
-        front = self:getBlocks(x, y, z + 1),
-        back = self:getBlocks(x, y, z - 1),
-        left = self:getBlocks(x - 1, y, z),
-        right = self:getBlocks(x + 1, y, z),
-        bottom = self:getBlocks(x, y - 1, z),
-        top = self:getBlocks(x, y + 1, z),
-    }
+    local chunks = {}
+    for dz = -1, 1 do
+        for dy = -1, 1 do
+            for dx = -1, 1 do
+                chunks[toRegionIndex(dx, dy, dz)] = self:getBlocks(x + dx, y + dy, z + dz)
+            end
+        end
+    end
 
     local job = {
         id = self.nextJobId,
-        blocks = chunk.blocks,
-        neighbours = neighbours,
+        chunks = chunks,
     }
     self.nextJobId = self.nextJobId + 1
 
@@ -176,14 +177,19 @@ function WorldRenderer:getBlocks(x, y, z)
 end
 
 ---@private
-function WorldRenderer:hasSideNeighbours(chunk)
+function WorldRenderer:hasNeighbours(chunk)
     local position = chunk:getPosition()
     local x, y, z = position.x, position.y, position.z
 
-    return self.world:getChunk(x, y, z + 1) ~= nil
-        and self.world:getChunk(x, y, z - 1) ~= nil
-        and self.world:getChunk(x - 1, y, z) ~= nil
-        and self.world:getChunk(x + 1, y, z) ~= nil
+    for dz = -1, 1 do
+        for dx = -1, 1 do
+            if (self.world:getChunk(x + dx, y, z + dz) == nil) then
+                return false
+            end
+        end
+    end
+
+    return true
 end
 
 ---@private

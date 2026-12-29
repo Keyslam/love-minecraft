@@ -1,6 +1,8 @@
 local Chunk = require("src.world.chunk")
 local Ffi = require("ffi")
 
+local toRegionIndex = require("src.rendering.to-region-index")
+
 Ffi.cdef [[
     typedef struct {
         float x, y, z;
@@ -94,21 +96,90 @@ local directions = {
 }
 
 local faceIndices = { 0, 2, 1, 1, 2, 3 }
+local flippedFaceIndices = { 0, 2, 3, 0, 3, 1 }
 
----@param blocksData love.ByteData
----@param neighboursData table<string, love.ByteData?>
+local lights = {}
+
+local occlusionBrightness = { 0.4, 0.6, 0.75, 1 }
+
+local paddedSize = Chunk.size + 2
+local paddedBlocks = Ffi.new("uint8_t[?]", paddedSize * paddedSize * paddedSize)
+
+local function toPaddedOffset(x, y, z)
+    return x + y * paddedSize + z * paddedSize * paddedSize
+end
+
+for _, direction in ipairs(directions) do
+    local normal = direction.neighbourOffset
+    direction.offset = toPaddedOffset(normal[1], normal[2], normal[3])
+
+    for _, corner in ipairs(direction.corners) do
+        local sides = {}
+
+        for axis = 1, 3 do
+            if normal[axis] == 0 then
+                local side = { 0, 0, 0 }
+                side[axis] = corner[axis] * 2 - 1
+                table.insert(sides, toPaddedOffset(side[1], side[2], side[3]))
+            end
+        end
+
+        corner.side1 = direction.offset + sides[1]
+        corner.side2 = direction.offset + sides[2]
+        corner.diagonal = direction.offset + sides[1] + sides[2]
+    end
+end
+
+local function fillPaddedBlocks(chunksData)
+    local size = Chunk.size
+    local index = 0
+
+    for z = -1, size do
+        for y = -1, size do
+            local chunkY = math.floor(y / size)
+            local chunkZ = math.floor(z / size)
+            local rowOffset = (y % size) * size + (z % size) * size * size
+
+            for chunkX = -1, 1 do
+                local data = chunksData[toRegionIndex(chunkX, chunkY, chunkZ)]
+                local firstX = chunkX == -1 and size - 1 or 0
+                local count = chunkX == 0 and size or 1
+
+                if data then
+                    local blocks = Ffi.cast("uint8_t*", data:getFFIPointer())
+                    Ffi.copy(paddedBlocks + index, blocks + rowOffset + firstX, count)
+                else
+                    Ffi.fill(paddedBlocks + index, count, chunkY < 0 and 1 or 0)
+                end
+
+                index = index + count
+            end
+        end
+    end
+end
+
+local function calculateLight(side1, side2, diagonal)
+    if side1 and side2 then
+        return 0
+    end
+
+    local light = 3
+    if side1 then light = light - 1 end
+    if side2 then light = light - 1 end
+    if diagonal then light = light - 1 end
+
+    return light
+end
+
+---@param chunksData table<integer, love.ByteData?>
 ---@param blocksByIndex table<integer, Block>
 ---@param opaqueByIndex table<integer, boolean>
 ---@return love.ByteData? vertices
 ---@return love.ByteData? indices
-local function chunkToMesh(blocksData, neighboursData, blocksByIndex, opaqueByIndex)
+local function chunkToMesh(chunksData, blocksByIndex, opaqueByIndex)
     local size = Chunk.size
-    local blocks = Ffi.cast("uint8_t*", blocksData:getFFIPointer())
 
-    local neighbours = {}
-    for name, data in pairs(neighboursData) do
-        neighbours[name] = Ffi.cast("uint8_t*", data:getFFIPointer())
-    end
+    fillPaddedBlocks(chunksData)
 
     local vertexCount = 0
     local indexCount = 0
@@ -116,7 +187,8 @@ local function chunkToMesh(blocksData, neighboursData, blocksByIndex, opaqueByIn
     for z = 0, size - 1 do
         for y = 0, size - 1 do
             for x = 0, size - 1 do
-                local blockIndex = blocks[x + y * size + z * size * size]
+                local blockPosition = toPaddedOffset(x + 1, y + 1, z + 1)
+                local blockIndex = paddedBlocks[blockPosition]
 
                 if blockIndex == 0 then
                     goto continue
@@ -125,38 +197,21 @@ local function chunkToMesh(blocksData, neighboursData, blocksByIndex, opaqueByIn
                 local block = blocksByIndex[blockIndex]
 
                 for _, direction in ipairs(directions) do
-                    local neighbour = neighbours[direction.name]
-
-                    local neighbourX = x + direction.neighbourOffset[1]
-                    local neighbourY = y + direction.neighbourOffset[2]
-                    local neighbourZ = z + direction.neighbourOffset[3]
-
-                    local neighbourBlockIndex = 0
-
-                    if neighbourX >= 0 and neighbourX < size and
-                        neighbourY >= 0 and neighbourY < size and
-                        neighbourZ >= 0 and neighbourZ < size then
-                        neighbourBlockIndex = blocks[neighbourX + neighbourY * size + neighbourZ * size * size]
-                    elseif neighbour then
-                        neighbourX = neighbourX % size
-                        neighbourY = neighbourY % size
-                        neighbourZ = neighbourZ % size
-
-                        neighbourBlockIndex = neighbour[neighbourX + neighbourY * size + neighbourZ * size * size]
-                    elseif neighbourY < 0 then
-                        neighbourBlockIndex = blockIndex
-                    end
-
-                    if not opaqueByIndex[neighbourBlockIndex] then
+                    if not opaqueByIndex[paddedBlocks[blockPosition + direction.offset]] then
                         local face = block.faces[direction.face]
                         local tint = face.tint
                         local offset = vertexCount
 
-                        local tintedBrightnessR = tint[1] * direction.brightness
-                        local tintedBrightnessG = tint[2] * direction.brightness
-                        local tintedBrightnessB = tint[3] * direction.brightness
+                        for i, corner in ipairs(direction.corners) do
+                            local side1 = opaqueByIndex[paddedBlocks[blockPosition + corner.side1]]
+                            local side2 = opaqueByIndex[paddedBlocks[blockPosition + corner.side2]]
+                            local diagonal = opaqueByIndex[paddedBlocks[blockPosition + corner.diagonal]]
 
-                        for _, corner in ipairs(direction.corners) do
+                            local light = calculateLight(side1, side2, diagonal)
+                            lights[i] = light
+
+                            local brightness = direction.brightness * occlusionBrightness[light + 1]
+
                             local vertex = vertices[vertexCount]
                             vertex.x = x + corner[1]
                             vertex.y = y + corner[2]
@@ -164,15 +219,17 @@ local function chunkToMesh(blocksData, neighboursData, blocksByIndex, opaqueByIn
                             vertex.u = corner[4]
                             vertex.v = corner[5]
                             vertex.layer = face.layer
-                            vertex.r = tintedBrightnessR * 255
-                            vertex.g = tintedBrightnessG * 255
-                            vertex.b = tintedBrightnessB * 255
+                            vertex.r = tint[1] * brightness * 255
+                            vertex.g = tint[2] * brightness * 255
+                            vertex.b = tint[3] * brightness * 255
                             vertex.a = 255
 
                             vertexCount = vertexCount + 1
                         end
 
-                        for _, index in ipairs(faceIndices) do
+                        local isFlipped = lights[1] + lights[4] > lights[2] + lights[3]
+
+                        for _, index in ipairs(isFlipped and flippedFaceIndices or faceIndices) do
                             indices[indexCount] = offset + index
                             indexCount = indexCount + 1
                         end
