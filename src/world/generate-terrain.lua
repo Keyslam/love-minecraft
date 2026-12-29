@@ -32,7 +32,7 @@ local function generateTerrain(chunk, blockRegistry)
             end
             noise = noise / totalAmplitude
 
-            local height = math.floor(noise * 12) + 5
+            local height = math.floor(noise * 12) + 64
             for y = 0, chunk.size - 1 do
                 local worldY = chunk.position.y * chunk.size + y
 

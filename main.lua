@@ -22,8 +22,10 @@ function love.load()
     love.mouse.setRelativeMode(capturingMouse)
 
     for x = -10, 10 do
-        for z = -10, 10 do
-            world:generate(Cpml.vec3(x, 0, z))
+        for y = 0, 10 do
+            for z = -10, 10 do
+                world:generate(Cpml.vec3(x, y, z))
+            end
         end
     end
 end

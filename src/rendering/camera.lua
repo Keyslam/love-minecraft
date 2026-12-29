@@ -6,7 +6,7 @@ local Cpml = require("lib.cpml")
 local Camera = Middleclass("Camera")
 
 function Camera:initialize()
-    self.position = Cpml.vec3(16, 32, 36)
+    self.position = Cpml.vec3(16, 100, 36)
     self.yaw = 0
     self.pitch = 0
 

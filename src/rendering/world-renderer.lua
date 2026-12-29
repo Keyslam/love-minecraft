@@ -30,9 +30,18 @@ end
 function WorldRenderer:draw(frustum)
     for _, chunk in ipairs(self.world:getChunks()) do
         local chunkData = self.chunkMeshes[chunk] or self:buildMesh(chunk)
-        if (Cpml.intersect.aabb_frustum(chunkData.bounds, frustum)) then
-            self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
+
+        if (chunkData.mesh == nil) then
+            goto continue
         end
+
+        if (not Cpml.intersect.aabb_frustum(chunkData.bounds, frustum)) then
+            goto continue
+        end
+
+        self.renderQueue:addMesh(chunkData.mesh, chunkData.transform)
+
+        ::continue::
     end
 end
 
@@ -52,12 +61,15 @@ function WorldRenderer:buildMesh(chunk)
 
     local vertices, indices = chunkToMesh(chunk, self.blockRegistry, neighbours)
 
-    local mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
-    mesh:setVertexMap(indices, "uint32")
-    mesh:setTexture(self.blockTextures:getTexture())
+    local mesh
+    if (vertices ~= nil and indices ~= nil) then
+        mesh = love.graphics.newMesh(vertexFormat, vertices, "triangles")
+        mesh:setVertexMap(indices, "uint32")
+        mesh:setTexture(self.blockTextures:getTexture())
 
-    vertices:release()
-    indices:release()
+        vertices:release()
+        indices:release()
+    end
 
     local worldPosition = position * chunk.size
 

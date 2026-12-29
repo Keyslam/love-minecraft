@@ -175,8 +175,12 @@ local function chunkToMesh(chunk, blockRegistry, chunkNeighbours)
         end
     end
 
+    if (vertexCount == 0) then
+        return nil
+    end
+
     return love.data.newByteData(verticesData, 0, vertexCount * vertexSize),
-    love.data.newByteData(indicesData, 0, indexCount * 4)
+        love.data.newByteData(indicesData, 0, indexCount * 4)
 end
 
 return chunkToMesh
